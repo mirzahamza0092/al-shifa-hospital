@@ -1,4 +1,4 @@
-import { supabaseAdmin } from '@/db/supabaseClient'
+import { execute, query } from '@/db/mysqlClient'
 import {
   FEEDBACK_PAGE_SIZE,
   FEEDBACK_TYPES,
@@ -17,100 +17,81 @@ const TABLES: Record<FeedbackType, string> = {
 
 const PK_OFFSET = '+05:00'
 
-function fetchPage(filters: FeedbackFilters, page: number) {
-  const from = (page - 1) * FEEDBACK_PAGE_SIZE
-  const to = from + FEEDBACK_PAGE_SIZE - 1
+function toUtc(localDateTime: string) {
+  return new Date(`${localDateTime}${PK_OFFSET}`).toISOString().replace('T', ' ').replace('Z', '')
+}
 
-  let query = supabaseAdmin.from('feedback_all').select('*', { count: 'exact' })
+function buildWhere(filters: FeedbackFilters) {
+  const conditions: string[] = []
+  const values: unknown[] = []
+  const add = (condition: string, ...params: unknown[]) => {
+    conditions.push(condition)
+    values.push(...params)
+  }
 
-  if (filters.type !== 'all') query = query.eq('type', filters.type)
-  if (filters.read === 'unread') query = query.eq('is_read', false)
-  if (filters.read === 'read') query = query.eq('is_read', true)
-  if (filters.status !== 'all') query = query.eq('status', filters.status)
-  if (filters.dateFrom) {
-    query = query.gte('created_at', `${filters.dateFrom}T00:00:00${PK_OFFSET}`)
-  }
-  if (filters.dateTo) {
-    query = query.lte('created_at', `${filters.dateTo}T23:59:59.999${PK_OFFSET}`)
-  }
+  if (filters.type !== 'all') add('type = ?', filters.type)
+  if (filters.read === 'unread') add('is_read = 0')
+  if (filters.read === 'read') add('is_read = 1')
+  if (filters.status !== 'all') add('status = ?', filters.status)
+  if (filters.dateFrom) add('created_at >= ?', toUtc(`${filters.dateFrom}T00:00:00`))
+  if (filters.dateTo) add('created_at <= ?', toUtc(`${filters.dateTo}T23:59:59.999`))
   if (filters.search) {
     const term = `%${filters.search}%`
-    query = query.or(
-      `patient_name.ilike.${term},contact_number.ilike.${term},mr_number.ilike.${term}`
-    )
+    add('(patient_name LIKE ? OR contact_number LIKE ? OR mr_number LIKE ?)', term, term, term)
   }
 
-  return query
-    .order('is_read', { ascending: true })
-    .order('created_at', { ascending: false })
-    .order('id', { ascending: true })
-    .range(from, to)
+  const sql = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : ''
+  return { sql, values }
 }
 
 export async function getFeedbackPage(filters: FeedbackFilters) {
-  let page = filters.page
-  let result = await fetchPage(filters, page)
+  const where = buildWhere(filters)
+  const [count] = await query<{ total: number }>(
+    `SELECT COUNT(*) AS total FROM feedback_all ${where.sql}`,
+    where.values
+  )
+  const total = Number(count.total)
+  const totalPages = Math.max(1, Math.ceil(total / FEEDBACK_PAGE_SIZE))
+  const page = filters.page > totalPages ? 1 : filters.page
 
-  if (result.error && page > 1) {
-    page = 1
-    result = await fetchPage(filters, page)
-  }
-  if (result.error) throw result.error
+  const rows = await query<FeedbackItem>(
+    `SELECT * FROM feedback_all ${where.sql}
+     ORDER BY is_read ASC, created_at DESC, id ASC
+     LIMIT ? OFFSET ?`,
+    [...where.values, FEEDBACK_PAGE_SIZE, (page - 1) * FEEDBACK_PAGE_SIZE]
+  )
 
-  const total = result.count ?? 0
-  return {
-    items: (result.data ?? []) as FeedbackItem[],
-    total,
-    page,
-    pageSize: FEEDBACK_PAGE_SIZE,
-    totalPages: Math.max(1, Math.ceil(total / FEEDBACK_PAGE_SIZE)),
-  }
+  const items = rows.map((row) => ({ ...row, is_read: Boolean(row.is_read) }))
+
+  return { items, total, page, pageSize: FEEDBACK_PAGE_SIZE, totalPages }
 }
 
 export async function getUnreadCounts(): Promise<UnreadCounts> {
-  const results = await Promise.all(
-    FEEDBACK_TYPES.map((type) =>
-      supabaseAdmin
-        .from('feedback_all')
-        .select('id', { count: 'exact', head: true })
-        .eq('type', type)
-        .eq('is_read', false)
-    )
+  const rows = await query<{ type: FeedbackType; total: number }>(
+    'SELECT type, COUNT(*) AS total FROM feedback_all WHERE is_read = 0 GROUP BY type'
   )
-
-  const counts = results.map((result) => {
-    if (result.error) throw result.error
-    return result.count ?? 0
+  const counts = { complaint: 0, compliment: 0, suggestion: 0 }
+  rows.forEach((row) => {
+    counts[row.type] = Number(row.total)
   })
-  const [complaint, compliment, suggestion] = counts
 
-  return { complaint, compliment, suggestion, total: complaint + compliment + suggestion }
+  return { ...counts, total: counts.complaint + counts.compliment + counts.suggestion }
 }
 
 export async function updateFeedbackRead(type: FeedbackType, id: string, isRead: boolean) {
-  const { error } = await supabaseAdmin
-    .from(TABLES[type])
-    .update({ is_read: isRead })
-    .eq('id', id)
-  if (error) throw error
+  await execute(`UPDATE ${TABLES[type]} SET is_read = ? WHERE id = ?`, [isRead, id])
   return true
 }
 
 export async function updateComplaintStatus(id: string, status: ComplaintStatus) {
-  const { error } = await supabaseAdmin.from('complaints').update({ status }).eq('id', id)
-  if (error) throw error
+  await execute('UPDATE complaints SET status = ? WHERE id = ?', [status, id])
   return true
 }
 
 export async function markAllFeedbackRead(type?: FeedbackType) {
   const types = type ? [type] : [...FEEDBACK_TYPES]
-  const results = await Promise.all(
-    types.map((t) =>
-      supabaseAdmin.from(TABLES[t]).update({ is_read: true }).eq('is_read', false)
-    )
+  await Promise.all(
+    types.map((t) => execute(`UPDATE ${TABLES[t]} SET is_read = 1 WHERE is_read = 0`))
   )
-  results.forEach((result) => {
-    if (result.error) throw result.error
-  })
   return true
 }

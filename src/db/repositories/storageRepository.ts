@@ -1,18 +1,27 @@
-import { supabaseAdmin } from '@/db/supabaseClient'
+import { mkdir, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import { getDoctorPhotoDir } from '@/lib/uploadDir'
 
-const BUCKET = 'doctor-photos'
+const EXTENSIONS: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'image/avif': 'avif',
+}
 
 export async function uploadDoctorPhoto(file: File): Promise<string> {
-  const ext = file.name.split('.').pop() || 'jpg'
+  const ext = EXTENSIONS[file.type]
+  if (!ext) throw new Error('Unsupported image type')
+
   const fileName = `${crypto.randomUUID()}.${ext}`
-  const buffer = Buffer.from(await file.arrayBuffer())
+  const folder = getDoctorPhotoDir()
 
-  const { error } = await supabaseAdmin.storage
-    .from(BUCKET)
-    .upload(fileName, buffer, { contentType: file.type })
+  await mkdir(folder, { recursive: true })
+  await writeFile(
+    path.join(/* turbopackIgnore: true */ folder, fileName),
+    Buffer.from(await file.arrayBuffer())
+  )
 
-  if (error) throw new Error(error.message)
-
-  const { data } = supabaseAdmin.storage.from(BUCKET).getPublicUrl(fileName)
-  return data.publicUrl
+  return `/uploads/doctor-photos/${fileName}`
 }

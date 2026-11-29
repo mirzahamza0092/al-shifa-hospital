@@ -21,8 +21,6 @@ export function middleware(request: NextRequest) {
     const token = request.cookies.get('admin_token')?.value
 
     const verified = token ? verifyToken(token) : null
-    console.log('DEBUG - Token exists:', !!token)
-    console.log('DEBUG - Token verified:', verified)
 
     if (!token || !verified) {
       if (isAdminApiRoute) {

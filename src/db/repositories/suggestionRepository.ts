@@ -1,4 +1,4 @@
-import { supabaseAdmin } from '@/db/supabaseClient'
+import { insertRow } from '@/db/sqlHelpers'
 
 export type Suggestion = {
   patient_name: string
@@ -7,8 +7,9 @@ export type Suggestion = {
   message: string
 }
 
+const COLUMNS = ['patient_name', 'contact_number', 'location', 'message']
+
 export async function createSuggestion(suggestion: Suggestion) {
-  const { error } = await supabaseAdmin.from('suggestions').insert(suggestion)
-  if (error) throw error
+  await insertRow('suggestions', suggestion, COLUMNS)
   return true
 }

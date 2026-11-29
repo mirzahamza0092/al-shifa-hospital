@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabaseAdmin } from '@/db/supabaseClient'
+import { getAdminByEmail } from '@/db/repositories/adminRepository'
 import { verifyPassword } from '@/lib/auth/password'
 import { createToken } from '@/lib/auth/token'
 
@@ -7,20 +7,16 @@ export async function POST(request: NextRequest) {
   try {
     const { email, password } = await request.json()
 
-    if (!email || !password) {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
       return NextResponse.json(
         { error: 'Email and password are required' },
         { status: 400 }
       )
     }
 
-    const { data: admin, error } = await supabaseAdmin
-      .from('admins')
-      .select('*')
-      .eq('email', email)
-      .single()
+    const admin = await getAdminByEmail(email)
 
-    if (error || !admin) {
+    if (!admin) {
       return NextResponse.json(
         { error: 'Invalid email or password' },
         { status: 401 }
@@ -57,12 +53,12 @@ export async function POST(request: NextRequest) {
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       maxAge: 60 * 60 * 24 * 365,
-      
       path: '/',
     })
 
     return response
   } catch (err) {
+    console.error('Login error:', err)
     return NextResponse.json(
       { error: 'Something went wrong' },
       { status: 500 }
