@@ -7,7 +7,8 @@ const options: PoolOptions = {
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
   charset: 'utf8mb4_unicode_ci',
-  connectionLimit: 5,
+  connectionLimit: 2,
+  connectTimeout: 10000,
   typeCast(field, next) {
     if (field.type === 'TINY' && field.length === 1) {
       const value = field.string()

@@ -9,12 +9,19 @@ const TABLES = [
 ]
 const BUCKET = 'doctor-photos'
 const OUT = 'migration-output'
-const OLD_PHOTO_URL = /^https?:\/\/[^/]+\/storage\/v1\/object\/public\/doctor-photos\//
+const OLD_PHOTO_URL = /^https?:\/\/[^/]+\/storage\/v1\/object\/public\/doctor-photos\/([^?#]+)/
 const TIMESTAMP = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})(\.\d+)?(Z|[+-]\d{2}:\d{2})$/
+const UUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/
+const MIME = {
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
+  webp: 'image/webp', gif: 'image/gif', avif: 'image/avif',
+}
 
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, {
   auth: { persistSession: false },
 })
+
+const photoIds = new Map() 
 
 function convert(column, value) {
   if (typeof value !== 'string') return value
@@ -26,7 +33,10 @@ function convert(column, value) {
     return utc + fraction
   }
   if (/(_url|_image)$/.test(column)) {
-    return value.replace(OLD_PHOTO_URL, '/uploads/doctor-photos/')
+    return value.replace(OLD_PHOTO_URL, (whole, name) => {
+      const id = photoIds.get(decodeURIComponent(name))
+      return id ? `/api/doctor-photo/${id}` : whole
+    })
   }
   return value
 }
@@ -47,6 +57,51 @@ async function readAll(table) {
 }
 
 await mkdir(`${OUT}/doctor-photos`, { recursive: true })
+
+const photoSql = [
+  'SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;',
+  'SET time_zone = \'+00:00\';',
+  'START TRANSACTION;',
+  'DELETE FROM `doctor_photos`;',
+]
+const bucket = supabase.storage.from(BUCKET)
+let photos = 0
+for (let offset = 0; ; offset += 100) {
+  const { data, error } = await bucket.list('', { limit: 100, offset })
+  if (error) throw error
+  for (const file of data) {
+    if (!file.id) {
+      console.warn(`Folder found, but it was not copied: ${file.name}`)
+      continue
+    }
+    if (file.name.startsWith('.')) continue
+
+    const { data: blob, error: downloadError } = await bucket.download(file.name)
+    if (downloadError) throw downloadError
+    const buffer = Buffer.from(await blob.arrayBuffer())
+    await writeFile(`${OUT}/doctor-photos/${file.name}`, buffer)
+
+    const dot = file.name.lastIndexOf('.')
+    const base = dot > 0 ? file.name.slice(0, dot) : file.name
+    const ext = dot > 0 ? file.name.slice(dot + 1).toLowerCase() : ''
+    const mime = MIME[ext] || blob.type
+    if (!mime || !mime.startsWith('image/')) {
+      console.warn(`Skipped (not a supported image): ${file.name}`)
+      continue
+    }
+
+    const id = UUID.test(base) ? base : crypto.randomUUID()
+    photoIds.set(file.name, id)
+    photoSql.push(
+      `INSERT INTO \`doctor_photos\` (id, mime_type, data) VALUES (${mysql.escape(id)}, ${mysql.escape(mime)}, ${mysql.escape(buffer)});`
+    )
+    photos++
+  }
+  if (data.length < 100) break
+}
+photoSql.push('COMMIT;', '')
+await writeFile(`${OUT}/photos.sql`, photoSql.join('\n'), 'utf8')
+console.log(`photos: ${photos}`)
 
 const sql = [
   '-- Warning: This import removes the existing data from these tables and inserts new data.',
@@ -70,28 +125,10 @@ for (const table of TABLES) {
 sql.push('COMMIT;', '')
 await writeFile(`${OUT}/data.sql`, sql.join('\n'), 'utf8')
 
-const bucket = supabase.storage.from(BUCKET)
-let photos = 0
-for (let offset = 0; ; offset += 100) {
-  const { data, error } = await bucket.list('', { limit: 100, offset })
-  if (error) throw error
-  for (const file of data) {
-    if (!file.id) {
-      console.warn(`Folder found, but it was not copied: ${file.name}`)
-      continue
-    }
-    if (file.name.startsWith('.')) continue
-    const { data: blob, error: downloadError } = await bucket.download(file.name)
-    if (downloadError) throw downloadError
-    await writeFile(`${OUT}/doctor-photos/${file.name}`, Buffer.from(await blob.arrayBuffer()))
-    photos++
-  }
-  if (data.length < 100) break
-}
-console.log(`photos: ${photos}`)
-
 const { data: buckets } = await supabase.storage.listBuckets()
 const others = (buckets ?? []).filter((b) => b.name !== BUCKET).map((b) => b.name)
-if (others.length) console.warn(`These are the real deal; they aren't copies: ${others.join(', ')}`)
+if (others.length) {
+  console.warn(`Other buckets exist and were NOT copied: ${others.join(', ')}`)
+}
 
-console.log(`Done. View folders: ${OUT}`)
+console.log(`Done. Files are in: ${OUT}`)

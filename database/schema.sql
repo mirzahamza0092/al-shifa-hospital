@@ -196,3 +196,10 @@ UNION ALL
 SELECT id, 'suggestion', patient_name, contact_number, NULL, NULL,
        NULL, location, message, NULL, is_read, created_at
 FROM suggestions;
+CREATE TABLE doctor_photos (
+  id CHAR(36) NOT NULL,
+  mime_type VARCHAR(50) NOT NULL,
+  data MEDIUMBLOB NOT NULL,
+  created_at DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
