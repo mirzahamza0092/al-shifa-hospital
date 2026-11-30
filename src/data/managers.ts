@@ -6,10 +6,7 @@ export interface Manager {
 }
 
 export const managers: Manager[] = [
-  { id: '1', name: 'Dr Aamir Halim', role: 'Medical Director', image: '/images/Medical.png' },
-  { id: '2', name: 'Mr Khizar Hayat', role: 'Chief Finance & Business Development', image: '/images/Medical.png' },
-  { id: '3', name: 'Mr Rizwan Shafique', role: 'Chief Technology Officer', image: '/images/Medical.png' },
-  { id: '4', name: 'Mr Muhammad Asim Zia', role: 'Chief HR Officer', image: '/images/Medical.png' },
-  { id: '5', name: 'Mr Muhammad Qasim Bajwa', role: 'Chief Admin & Security', image: '/images/Medical.png' },
-  { id: '6', name: 'Mr Umer Amjad', role: 'Chief Quality Officer', image: '/images/Medical.png' },
+  { id: '1', name: 'Dr.Tariq Saeed', role: 'Chair Person', image: '/images/tariq.png' },
+  { id: '2', name: 'Dr.Sohail Ahmad', role: 'CEO', image: '/images/sohail.png' },
+  { id: '3', name: 'Muhammad Farhan', role: 'Chief HR Officer', image: '/images/farhan.png' },
 ]
