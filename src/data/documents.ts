@@ -21,7 +21,7 @@ export const missionVision: DocumentData = {
   heroIcon: '/images/bedSun.PNG',
   heroIconAnimation: 'drive',
   cardTitle: 'Mission/ Vision/Values/Quality Policy',
-  footerNote: '', 
+  footerNote: '',
   sections: [
     {
       type: 'text',
