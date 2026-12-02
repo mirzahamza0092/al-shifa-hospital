@@ -13,6 +13,7 @@ const TABLES: Record<FeedbackType, string> = {
   complaint: 'complaints',
   compliment: 'compliments',
   suggestion: 'suggestions',
+  contact: 'contact_messages',
 }
 
 const PK_OFFSET = '+05:00'
@@ -37,7 +38,13 @@ function buildWhere(filters: FeedbackFilters) {
   if (filters.dateTo) add('created_at <= ?', toUtc(`${filters.dateTo}T23:59:59.999`))
   if (filters.search) {
     const term = `%${filters.search}%`
-    add('(patient_name LIKE ? OR contact_number LIKE ? OR mr_number LIKE ?)', term, term, term)
+    add(
+      '(patient_name LIKE ? OR contact_number LIKE ? OR mr_number LIKE ? OR email LIKE ?)',
+      term,
+      term,
+      term,
+      term
+    )
   }
 
   const sql = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : ''
@@ -70,12 +77,15 @@ export async function getUnreadCounts(): Promise<UnreadCounts> {
   const rows = await query<{ type: FeedbackType; total: number }>(
     'SELECT type, COUNT(*) AS total FROM feedback_all WHERE is_read = 0 GROUP BY type'
   )
-  const counts = { complaint: 0, compliment: 0, suggestion: 0 }
+  const counts = { complaint: 0, compliment: 0, suggestion: 0, contact: 0 }
   rows.forEach((row) => {
     counts[row.type] = Number(row.total)
   })
 
-  return { ...counts, total: counts.complaint + counts.compliment + counts.suggestion }
+  return {
+    ...counts,
+    total: counts.complaint + counts.compliment + counts.suggestion + counts.contact,
+  }
 }
 
 export async function updateFeedbackRead(type: FeedbackType, id: string, isRead: boolean) {

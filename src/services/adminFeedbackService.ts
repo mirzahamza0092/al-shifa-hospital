@@ -1,6 +1,6 @@
 export const FEEDBACK_PAGE_SIZE = 50
 
-export const FEEDBACK_TYPES = ['complaint', 'compliment', 'suggestion'] as const
+export const FEEDBACK_TYPES = ['complaint', 'compliment', 'suggestion', 'contact'] as const
 
 export type FeedbackType = (typeof FEEDBACK_TYPES)[number]
 export type ComplaintStatus = 'pending' | 'resolved'
@@ -11,12 +11,14 @@ export const FEEDBACK_TYPE_LABELS: Record<FeedbackType, string> = {
   complaint: 'Complaint',
   compliment: 'Compliment',
   suggestion: 'Suggestion',
+  contact: 'Contact Message',
 }
 
 export const FEEDBACK_TYPE_PLURALS: Record<FeedbackType, string> = {
   complaint: 'Complaints',
   compliment: 'Compliments',
   suggestion: 'Suggestions',
+  contact: 'Contact Messages',
 }
 
 export type FeedbackItem = {
@@ -24,6 +26,7 @@ export type FeedbackItem = {
   type: FeedbackType
   patient_name: string
   contact_number: string
+  email: string | null
   mr_number: string | null
   complaint_type: string | null
   complaint_date: string | null

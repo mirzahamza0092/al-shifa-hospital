@@ -184,22 +184,56 @@ CREATE TABLE admins (
   UNIQUE KEY admins_email_unique (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE VIEW feedback_all AS
-SELECT id, 'complaint' AS type, patient_name, contact_number, mr_number, complaint_type,
+CREATE TABLE contact_messages (
+  id CHAR(36) NOT NULL,
+  patient_name TEXT NOT NULL,
+  contact_number TEXT NOT NULL,
+  email TEXT NOT NULL,
+  message TEXT NOT NULL,
+  created_at DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6),
+  is_read TINYINT(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (id),
+  KEY contact_messages_list (is_read, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE OR REPLACE VIEW feedback_all AS
+SELECT id, 'complaint' AS type, patient_name, contact_number, NULL AS email, mr_number, complaint_type,
        complaint_date, NULL AS location, message, status, is_read, created_at
 FROM complaints
 UNION ALL
-SELECT id, 'compliment', patient_name, contact_number, NULL, NULL,
+SELECT id, 'compliment', patient_name, contact_number, NULL, NULL, NULL,
        NULL, location, message, NULL, is_read, created_at
 FROM compliments
 UNION ALL
-SELECT id, 'suggestion', patient_name, contact_number, NULL, NULL,
+SELECT id, 'suggestion', patient_name, contact_number, NULL, NULL, NULL,
        NULL, location, message, NULL, is_read, created_at
-FROM suggestions;
+FROM suggestions
+UNION ALL
+SELECT id, 'contact', patient_name, contact_number, email, NULL, NULL,
+       NULL, NULL, message, NULL, is_read, created_at
+FROM contact_messages;
 CREATE TABLE doctor_photos (
   id CHAR(36) NOT NULL,
   mime_type VARCHAR(50) NOT NULL,
   data MEDIUMBLOB NOT NULL,
   created_at DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6),
   PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE job_applications (
+  id CHAR(36) NOT NULL,
+  job_id CHAR(36) NULL,
+  job_title TEXT NOT NULL,
+  applicant_name TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  email VARCHAR(150) NOT NULL,
+  message TEXT NULL,
+  cv_name VARCHAR(255) NOT NULL,
+  cv_mime VARCHAR(100) NOT NULL,
+  cv_data MEDIUMBLOB NOT NULL,
+  is_read TINYINT(1) NOT NULL DEFAULT 0,
+  created_at DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  UNIQUE KEY job_applications_job_email_unique (job_id, email),
+  KEY job_applications_list (is_read, created_at),
+  CONSTRAINT job_applications_job_fk FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -44,14 +44,14 @@ export default function DoctorListCard({
           >
             <Eye size={18} />
           </button>
-          <Link
+          {/* <Link
             href={`/patient/appointment?doctor=${doctor.id}`}
             aria-label="Book appointment"
             title="Book appointment"
             className={iconBtn}
           >
             <CalendarDays size={18} />
-          </Link>
+          </Link> */}
         </div>
       </div>
     </motion.div>

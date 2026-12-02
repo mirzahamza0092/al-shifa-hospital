@@ -66,7 +66,7 @@ export default function FeedbackTable({ items, loading, onOpen }: Props) {
               <td className="whitespace-nowrap p-3">{item.contact_number}</td>
               <td className="whitespace-nowrap p-3">{item.mr_number || '—'}</td>
               <td className="whitespace-nowrap p-3">
-                {item.complaint_type || item.location || '—'}
+                {item.complaint_type || item.location || item.email || '—'}
               </td>
               <td className="whitespace-nowrap p-3">{formatFeedbackDate(item.complaint_date)}</td>
               <td className="p-3">

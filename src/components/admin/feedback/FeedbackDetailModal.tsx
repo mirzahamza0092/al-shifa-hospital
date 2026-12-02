@@ -93,6 +93,16 @@ export default function FeedbackDetailModal({ item, onClose, onSetRead, onSetSta
               <DetailRow label="Complaint Type">{item.complaint_type || '—'}</DetailRow>
               <DetailRow label="Complaint Date">{formatFeedbackDate(item.complaint_date)}</DetailRow>
             </>
+          ) : item.type === 'contact' ? (
+            <DetailRow label="Email">
+              {item.email ? (
+                <a href={`mailto:${item.email}`} className="text-[#00507c] underline">
+                  {item.email}
+                </a>
+              ) : (
+                '—'
+              )}
+            </DetailRow>
           ) : (
             <DetailRow label="Location">{item.location || '—'}</DetailRow>
           )}

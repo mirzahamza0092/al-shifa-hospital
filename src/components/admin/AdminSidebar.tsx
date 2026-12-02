@@ -2,19 +2,37 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { Stethoscope, Building2, Users, MessageSquare, LogOut } from 'lucide-react'
+import {
+  Stethoscope,
+  Building2,
+  Users,
+  MessageSquare,
+  Briefcase,
+  FileText,
+  LogOut,
+} from 'lucide-react'
 import { useUnreadFeedbackCounts } from '@/hooks/admin/useUnreadFeedbackCounts'
+import { useUnreadApplicationCount } from '@/hooks/admin/useUnreadApplicationCount'
 
 const ITEMS = [
   { label: 'Departments', href: '/admin/departments', Icon: Building2 },
   { label: 'Doctors', href: '/admin/doctors', Icon: Users },
   { label: 'Feedback', href: '/admin/feedback', Icon: MessageSquare },
+  { label: 'Jobs', href: '/admin/jobs', Icon: Briefcase },
+  { label: 'Applications', href: '/admin/applications', Icon: FileText },
 ]
 
 export default function AdminSidebar() {
   const pathname = usePathname()
   const router = useRouter()
   const { counts } = useUnreadFeedbackCounts()
+  const { total: applicationUnread } = useUnreadApplicationCount()
+
+  const badges: Record<string, number> = {
+    '/admin/feedback': counts.total,
+    '/admin/applications': applicationUnread,
+  }
+
   async function handleLogout() {
     await fetch('/api/admin/logout', { method: 'POST' })
     router.push('/admin/login')
@@ -33,6 +51,7 @@ export default function AdminSidebar() {
         <nav className="order-last flex w-full items-center gap-2 overflow-x-auto md:order-none md:w-auto">
           {ITEMS.map(({ label, href, Icon }) => {
             const active = pathname.startsWith(href)
+            const badge = badges[href] ?? 0
             return (
               <Link
                 key={href}
@@ -45,9 +64,9 @@ export default function AdminSidebar() {
               >
                 <Icon size={16} />
                 {label}
-                {href === '/admin/feedback' && counts.total > 0 && (
+                {badge > 0 && (
                   <span className="min-w-[1.25rem] rounded-full bg-amber-500 px-1.5 py-0.5 text-center text-[0.7rem] font-bold leading-none text-white">
-                    {counts.total > 99 ? '99+' : counts.total}
+                    {badge > 99 ? '99+' : badge}
                   </span>
                 )}
               </Link>

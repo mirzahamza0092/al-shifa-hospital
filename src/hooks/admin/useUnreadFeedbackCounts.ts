@@ -6,7 +6,7 @@ import type { UnreadCounts } from '@/services/adminFeedbackService'
 export const FEEDBACK_UNREAD_EVENT = 'feedback:unread-changed'
 
 const REFRESH_INTERVAL_MS = 60000
-const EMPTY_COUNTS: UnreadCounts = { complaint: 0, compliment: 0, suggestion: 0, total: 0 }
+const EMPTY_COUNTS: UnreadCounts = { complaint: 0, compliment: 0, suggestion: 0,contact:0, total: 0 }
 
 export function notifyUnreadChanged() {
   window.dispatchEvent(new Event(FEEDBACK_UNREAD_EVENT))

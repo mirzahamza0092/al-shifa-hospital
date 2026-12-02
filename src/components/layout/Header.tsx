@@ -28,7 +28,7 @@ const navItems: NavItem[] = [
   { label: 'Doctors', href: '/doctors' },
   {
     label: 'Protocols',
-    href: '/protocols',
+    href: '/protocols/admission',
     dropdown: [
       { label: 'Inpatient Admission Information', href: '/protocols/admission' },
       { label: 'Prepare for Your Clinic Appointment', href: '/protocols/clinic-appointment' },
@@ -37,11 +37,11 @@ const navItems: NavItem[] = [
       { label: 'Prepare for Your Surgery', href: '/protocols/surgery' },
     ],
   },
-  {
-    label: 'Patient',
-    href: '/patient',
-    dropdown: [{ label: 'Appointment', href: '/patient/appointment' }],
-  },
+  // {
+  //   label: 'Patient',
+  //   href: '/patient',
+  //   dropdown: [{ label: 'Appointment', href: '/patient/appointment' }],
+  // },
   {
     label: 'Feedback',
     href: '/feedback',
@@ -54,10 +54,6 @@ const navItems: NavItem[] = [
   {
     label: 'Career',
     href: '/career',
-    dropdown: [
-      { label: 'Career', href: '/career' },
-      { label: 'Contact Us', href: '/contact' },
-    ],
   },
 ]
 
@@ -219,7 +215,7 @@ export default function Header() {
         </nav>
 
         <div className="hidden min-[1181px]:flex items-center gap-4 shrink-0">
-          <Link href="/patient/appointment">
+          {/* <Link href="/patient/appointment">
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
@@ -230,7 +226,7 @@ export default function Header() {
                 <ArrowRight size={16} color="#1e3a8a" />
               </span>
             </motion.button>
-          </Link>
+          </Link> */}
         </div>
       </div>
 
@@ -248,14 +244,14 @@ export default function Header() {
               <MobileNavLink key={item.href} item={item} onNavigate={() => setMobileOpen(false)} />
             ))}
             <div className="px-6 py-4">
-              <Link href="/patient/appointment" onClick={() => setMobileOpen(false)}>
+              {/* <Link href="/patient/appointment" onClick={() => setMobileOpen(false)}>
                 <button className="w-full flex items-center justify-center gap-2.5 bg-blue-900 text-white border-0 py-3.5 rounded-lg font-semibold cursor-pointer">
                   Appointment
                   <span className="flex items-center justify-center w-[26px] h-[26px] rounded-full bg-white shrink-0">
                     <ArrowRight size={14} color="#1e3a8a" />
                   </span>
                 </button>
-              </Link>
+              </Link> */}
             </div>
           </motion.div>
         )}

@@ -225,10 +225,10 @@ async function handleSend(e: React.FormEvent) {
               {sending ? 'Sending...' : 'Send Message'}
             </motion.button>
             {status === 'success' && (
-              <p className="text-sm text-green-600">Aap ka message bhej diya gaya hai. Shukriya!</p>
+              <p className="text-sm text-green-600">Your message has been sent. Thank you!</p>
             )}
             {status === 'error' && (
-              <p className="text-sm text-red-600">Message nahi bheja ja saka, dobara koshish karein.</p>
+              <p className="text-sm text-red-600">Message could not be sent; please try again.</p>
             )}
           </form>
 

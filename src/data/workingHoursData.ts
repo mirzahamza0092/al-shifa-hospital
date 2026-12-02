@@ -18,7 +18,8 @@ export const workingHoursCards: WorkingHoursCardData[] = [
     icon: 'UserRound',
     title: 'Make Appointment',
     buttonLabel: 'Appointment',
-    href: '/patient/appointment',
+    href: '',
+    // href: '/patient/appointment',
     lines: [
       '24-hour emergency service is available.',
       'For booking, please reach us at:',
